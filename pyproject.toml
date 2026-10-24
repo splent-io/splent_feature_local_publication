@@ -5,6 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "splent_feature_local_publication"
 version = "0.0.1"
+description = "Publishing on the hub itself, under an identifier of its own: the publication provider of a hub without Zenodo"
 readme = "README.md"
 requires-python = ">=3.13"
 # The license of the SPLENT catalog. COPYING.LESSER and COPYING hold its
@@ -13,7 +14,7 @@ license = "LGPL-3.0-or-later"
 license-files = ["COPYING", "COPYING.LESSER"]
 
 dependencies = [
-
+    "splent_framework>=1.21.0",
 ]
 
 [tool.setuptools]
@@ -46,39 +47,41 @@ exclude = ["*.tests", "*.tests.*"]
 [tool.splent]
 cli_version = "1.42.0"
 
-# ── Feature Contract ──────────────────────────────────────────────────────────
-# Declares what this feature provides to and requires from the product.
-# Used by `splent feature:check` and `splent product:derive` for validation.
+# ── Feature Contract (auto-generated) ────────────────────────────────────────
+# Run `splent feature:contract --write` to refresh it from the source.
+# A refresh keeps description, category, tags, env,
+# requires.features_manual (dependencies invisible to static analysis),
+# requires.features_optional (what the scan infers is added to it)
+# and provides.routes_manual (routes built from configuration at
+# registration time, which have no literal path to find in source).
 [tool.splent.contract]
-description = "local_publication feature"
+description = "Publishing on the hub itself, under an identifier of its own (no DOI), with its landing at /records/<pid>: the publication provider of a hub without Zenodo"
+archetype = "light"
+category = "publication"
+tags = ["publication", "provider", "identifier"]
 
 [tool.splent.contract.provides]
-# Routes exposed by this feature
-routes = ["/local_publication"]
-# Blueprint names registered into Flask
+routes     = ["/records/<string:pid>", "/records/<string:pid>/"]
 blueprints = ["local_publication_bp"]
-# SQLAlchemy models introduced by this feature
-models = []
-# CLI commands added by this feature
-commands = []
+models     = []
+commands   = []
+hooks      = []
+services   = []
+signals    = []
+translations = []
+docker     = []
 
 [tool.splent.contract.requires]
-# Other SPLENT features this feature depends on (e.g. ["auth", "mail"])
-features = []
-# Environment variables this feature expects to be set. The app.config
-# keys it reads and sets nowhere go to config_keys, which feature:contract
-# writes when there is one
-env_vars = []
+features = ["dataset>=0.7.0"]
+env_vars = ["PREFERRED_URL_SCHEME", "SERVER_NAME"]
+signals  = []
 
-# ── Extension points ──────────────────────────────────────────────────────────
-# Declares what other features can override or extend via refinement.
-# See: splent feature:xray
 [tool.splent.contract.extensible]
-services = []
+services  = []
 templates = []
-models = []
-hooks = []
-routes = false
+models    = []
+hooks     = []
+routes    = true
 
 # ── Configuration ─────────────────────────────────────────────────────────────
 # What this feature reads from the environment, and what it falls back to.
@@ -97,4 +100,3 @@ routes = false
 # Keys ending in _HOST_PORT get the product's port offset, so two products
 # can run at once.
 [tool.splent.config]
-# LOCAL_PUBLICATION_EXAMPLE = "value"
