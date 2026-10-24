@@ -192,3 +192,15 @@ def test_the_reconciliation_lets_go_of_a_record_that_never_went_public(
 
         assert [entry["dataset_id"] for entry in report["released"]] == [draft.id]
         assert _dataset(test_client, draft.id).publisher_record_id is None
+
+
+def test_my_datasets_lists_it_with_the_published_ones(test_client, published, login):
+    dataset_id, pid = published
+    login()
+
+    body = test_client.get("/datasets/list").data.decode()
+
+    published_table = body[body.index('id="synchronizedDatasetsTable"') :].split("</table>")[
+        0
+    ]
+    assert f"/records/{pid}/" in published_table
