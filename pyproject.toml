@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "splent_feature_local_publication"
-version = "0.0.1"
+version = "0.1.0"
 description = "Publishing on the hub itself, under an identifier of its own: the publication provider of a hub without Zenodo"
 readme = "README.md"
 requires-python = ">=3.13"
