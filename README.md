@@ -32,7 +32,9 @@ dataset's rows, at dataset's addresses.
   0.10.0 and later), and `/hubfiles/raw/<id>/<name>`.
 
 0.1.0 minted an identifier of its own and answered `/records/<pid>/`
-itself, a rule dataset's landing declares too. A dataset 0.1.0 published
+itself, a rule dataset's landing declares too, which the contract check of
+`product:validate` counted as a route collision. Since 0.2.0 the identifier
+is the public id and the landing is dataset's alone. A dataset 0.1.0 published
 keeps that identifier, and its landing went with the route; only the
 development data of filehub_splent, which no release ever ran, has any.
 
