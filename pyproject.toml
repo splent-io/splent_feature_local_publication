@@ -55,29 +55,29 @@ cli_version = "1.42.0"
 # and provides.routes_manual (routes built from configuration at
 # registration time, which have no literal path to find in source).
 [tool.splent.contract]
-description = "Publishing on the hub itself, under an identifier of its own (no DOI), with its landing at /records/<pid>: the publication provider of a hub without Zenodo"
-archetype = "light"
+description = "Publishing on the hub itself, under an identifier of its own (no DOI), the dataset's public id, with its landing at dataset's /records/<public_id>: the publication provider of a hub without Zenodo"
+archetype = "service"
 category = "publication"
 tags = ["publication", "provider", "identifier"]
 
 [tool.splent.contract.provides]
-routes     = ["/records/<string:pid>", "/records/<string:pid>/"]
+routes     = []
 blueprints = ["local_publication_bp"]
 models     = []
 commands   = []
 hooks      = []
-services   = []
+services   = ["LocalPublicationProvider"]
 signals    = []
 translations = []
 docker     = []
 
 [tool.splent.contract.requires]
-features = ["dataset>=0.7.0"]
-env_vars = ["PREFERRED_URL_SCHEME", "SERVER_NAME"]
+features = ["dataset>=0.10.0"]
+env_vars = []
 signals  = []
 
 [tool.splent.contract.extensible]
-services  = []
+services  = ["LocalPublicationProvider"]
 templates = []
 models    = []
 hooks     = []

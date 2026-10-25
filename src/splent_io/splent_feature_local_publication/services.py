@@ -3,64 +3,43 @@
 LocalPublicationProvider is a DepositionProvider of the dataset feature
 (dataset's publication.py), next to zenodo. A dataset it publishes gets an
 identifier of the hub's own, scheme "local", instead of a DOI: no prefix
-anybody registered, so it never claims to be one (01-diseno-spl.md §7.1). Its
-landing is /records/<pid>/ on the hub (routes.py), the same page, metadata
-and tombstone the /doi landings serve.
+anybody registered, so it never claims to be one (01-diseno-spl.md §7.1).
+
+The identifier is the dataset's public id (dataset's public_ids.py, CO-5),
+the ULID every dataset has had since it was made, so its landing is
+dataset's canonical /records/<public_id>/: the same page, metadata and
+tombstone the /doi landings serve, at one address, and nothing of this
+feature's own answers it.
 
 Nothing is deposited anywhere: the files stay in the hub's store, where
 hubfile serves them, and the record is the dataset's row. So opening a
-record mints its identifier, publishing it is the dataset taking that
+record names its identifier, publishing it is the dataset taking that
 identifier, and there is never a draft to delete or a record to update: the
 landing reads the dataset as it is.
 """
 
-import os
-import secrets
-import time
-
-from flask import current_app, has_request_context, url_for
+from flask import has_request_context, url_for
 
 from splent_io.splent_feature_dataset.publication import (
     Deposit,
     DepositionProvider,
     DepositPackage,
+    ProviderValidationError,
     Record,
 )
+from splent_io.splent_feature_dataset.urls import site_root
 
 #: The scheme of what this provider mints, in DataSet.pid_scheme.
 SCHEME = "local"
 
-#: Crockford's base 32: no I, L, O or U, so an identifier read aloud or
-#: copied by hand is not mistaken for another.
-ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
-
-
-def new_identifier() -> str:
-    """A ULID: the milliseconds since 1970 in 48 bits, then 80 random ones,
-    26 characters of Crockford's base 32.
-
-    It sorts by the time it was minted, names neither the dataset nor its
-    owner, and cannot be guessed from another one. CO-5 plans a public id
-    of the same shape for every dataset; a local identifier can become it.
-    """
-    value = (time.time_ns() // 1_000_000) << 80 | secrets.randbits(80)
-    return "".join(ALPHABET[(value >> shift) & 31] for shift in range(125, -1, -5))
-
 
 def landing_url(pid: str) -> str:
-    """The landing of ``pid``: from the request's own host inside one, and
-    outside it from PREFERRED_URL_SCHEME and SERVER_NAME, as dataset builds
-    the /doi landings."""
+    """The landing of ``pid``, dataset's /records/<public_id>/: from the
+    request's own host inside one, and outside it from the settings, as
+    dataset builds its own addresses (its urls.site_root)."""
     if has_request_context():
-        return url_for("local_publication.record", pid=pid, _external=True)
-    config = current_app.config
-    scheme = (
-        os.getenv("PREFERRED_URL_SCHEME")
-        or config.get("PREFERRED_URL_SCHEME")
-        or "http"
-    )
-    server = config.get("SERVER_NAME") or os.getenv("SERVER_NAME") or "localhost"
-    return f"{scheme}://{server}/records/{pid}/"
+        return url_for("dataset.record", pid=pid, _external=True)
+    return f"{site_root()}/records/{pid}/"
 
 
 class LocalPublicationProvider(DepositionProvider):
@@ -71,7 +50,18 @@ class LocalPublicationProvider(DepositionProvider):
     pid_scheme = SCHEME
 
     def create(self, deposit: Deposit) -> str:
-        return new_identifier()
+        """The record of the dataset ``deposit`` describes, named by its
+        public id: its identifier once it is published."""
+        from splent_framework.db import db
+
+        from splent_io.splent_feature_dataset.models import DataSet
+
+        dataset = (
+            db.session.get(DataSet, deposit.dataset_id) if deposit.dataset_id else None
+        )
+        if dataset is None:
+            raise ProviderValidationError("There is no dataset to publish.")
+        return dataset.public_id
 
     def upload(self, record_id: str, package: DepositPackage) -> None:
         """The files stay in the hub's store, whose manifest made the

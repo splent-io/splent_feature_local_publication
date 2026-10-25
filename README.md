@@ -10,22 +10,31 @@ product starts. What this feature provides and requires is listed in the
 
 This one publishes a hub's datasets on the hub itself, for a hub without
 Zenodo (F5-6 of the OpenHubs plan). It is a publication provider of the
-`dataset` feature (dataset's `DepositionProvider`, 0.7.0 and later), next to
-`zenodo`, and owns no table: what it publishes are dataset's rows.
+`dataset` feature (dataset's `DepositionProvider`, 0.10.0 and later), next
+to `zenodo`, and owns no table and no route: what it publishes are
+dataset's rows, at dataset's addresses.
 
 ## What a publication gives a dataset
 
-- An identifier of the hub's own, `pid_scheme = "local"`: a ULID (26
-  characters of Crockford's base 32, sorted by the time it was minted, that
-  names neither the dataset nor its owner). It is no DOI and never looks
-  like one: a DOI with a prefix nobody registered would be a false one.
-- Its landing at `/records/<pid>/`, which answers what dataset's
+- An identifier of the hub's own, `pid_scheme = "local"`: the dataset's
+  public id (CO-5), the ULID it has had since it was made (26 characters
+  of Crockford's base 32, sorted by the time it was made, that name neither
+  the dataset nor its owner). It is no DOI and never looks like one: a DOI
+  with a prefix nobody registered would be a false one.
+- Its landing at dataset's `/records/<public_id>/`, which answers what
   `/doi/<doi>/` answers: the page, the FAIR metadata by content negotiation
   (JSON-LD, Turtle, DataCite), and the tombstone of a withdrawn dataset.
   The metadata names the landing as the identifier's address, never
   doi.org, and the pages call it an ID, not a DOI.
-- Its files where hubfile keeps them: nothing is deposited anywhere, and
-  their addresses are hubfile's `/hubfiles/raw/<id>/<name>`.
+- Its files where hubfile keeps them: nothing is deposited anywhere. Their
+  pages and raw addresses are hubfile's, under the landing
+  (`/records/<public_id>/files/<name>` and `.../files/raw/<name>`, hubfile
+  0.10.0 and later), and `/hubfiles/raw/<id>/<name>`.
+
+0.1.0 minted an identifier of its own and answered `/records/<pid>/`
+itself, a rule dataset's landing declares too. A dataset 0.1.0 published
+keeps that identifier, and its landing went with the route; only the
+development data of filehub_splent, which no release ever ran, has any.
 
 API v1's publish answers it with `doi` null and the identifier in `pid`,
 `pid_scheme` and `landing_url`. A metadata change needs no sync: the
@@ -53,9 +62,11 @@ splent feature:test splent_feature_local_publication
 splent feature:contract splent_feature_local_publication
 ```
 
-No product declares it yet, so its tests run in a neutral app, which needs
-the dataset release that has the provider interface (0.7.0): until it is
-out, add `--with dataset --with hubfile`.
+uvlhub does not declare it, so its tests run in a neutral app, with the
+newest releases of dataset and hubfile; filehub_splent declares it, so
+`SPLENT_APP=filehub_splent splent feature:test splent_feature_local_publication`
+runs them in the file hub. Its tests publish a CSV, a file of hubfile's
+generic type.
 
 ## Release
 

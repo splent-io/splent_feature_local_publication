@@ -34,16 +34,20 @@ def make_user():
     return _make
 
 
+#: A file of a hub with no type of its own, which hubfile's generic type takes.
+READINGS = "station,date,mm\nSVQ,2026-10-01,3.2\nSVQ,2026-10-02,0.0\n"
+
+
 @pytest.fixture
 def make_draft(tmp_path):
-    """A draft with one file, ready to publish (call inside an app context)."""
+    """A draft with one CSV, ready to publish (call inside an app context)."""
     from splent_framework.db import db
 
     from splent_io.splent_feature_dataset.models import Author, DataSet, DSMetaData
     from splent_io.splent_feature_hubfile.services import HubfileService
 
-    def _make(user, title="Local models", content="features\n    Root\n"):
-        meta = DSMetaData(title=title, description="Some models", tags="local")
+    def _make(user, title="Rainfall readings", content=READINGS):
+        meta = DSMetaData(title=title, description="Daily rainfall", tags="local")
         db.session.add(meta)
         db.session.flush()
         db.session.add(
@@ -52,10 +56,10 @@ def make_draft(tmp_path):
         dataset = DataSet(user_id=user.id, ds_meta_data_id=meta.id)
         db.session.add(dataset)
         db.session.commit()
-        source = tmp_path / "sources" / f"{dataset.id}.uvl"
+        source = tmp_path / "sources" / f"{dataset.id}.csv"
         os.makedirs(source.parent, exist_ok=True)
         source.write_text(content)
-        HubfileService().store_file(dataset.id, str(source), name="model.uvl")
+        HubfileService().store_file(dataset.id, str(source), name="readings.csv")
         db.session.commit()
         return dataset
 

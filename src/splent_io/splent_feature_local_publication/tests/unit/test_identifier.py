@@ -1,37 +1,21 @@
-"""The identifier local_publication mints: a ULID, no DOI."""
+"""The identifier local_publication publishes under, and its landing: a
+dataset's public id at dataset's /records/<public_id>/, no DOI."""
 
-import re
-
+import pytest
 from flask import Flask
 
-from splent_io.splent_feature_dataset.publication import accept_provider
+from splent_io.splent_feature_dataset.publication import (
+    Deposit,
+    ProviderValidationError,
+    accept_provider,
+)
 from splent_io.splent_feature_local_publication.services import (
-    ALPHABET,
     SCHEME,
     LocalPublicationProvider,
-    new_identifier,
+    landing_url,
 )
 
-ULID = re.compile(rf"[0-7][{ALPHABET}]{{25}}")
-
-
-def test_an_identifier_is_a_ulid_of_crockfords_alphabet():
-    identifier = new_identifier()
-
-    assert ULID.fullmatch(identifier)
-    assert not set("ILOU") & set(identifier)
-
-
-def test_identifiers_differ_and_sort_by_when_they_were_minted():
-    minted = [new_identifier() for _ in range(200)]
-
-    assert len(set(minted)) == 200
-    # The first ten characters are the millisecond: never going back.
-    assert [m[:10] for m in minted] == sorted(m[:10] for m in minted)
-
-
-def test_it_never_looks_like_a_doi():
-    assert not new_identifier().startswith("10.")
+PUBLIC_ID = "01JBX0K3Q8ZV5N6W2D4H7T9R1C"
 
 
 def test_it_is_a_provider_of_identifiers_of_the_hubs_own():
@@ -39,3 +23,33 @@ def test_it_is_a_provider_of_identifiers_of_the_hubs_own():
 
     assert LocalPublicationProvider.name == "local_publication"
     assert LocalPublicationProvider.pid_scheme == SCHEME == "local"
+
+
+def test_the_landing_is_datasets_canonical_one_outside_a_request(monkeypatch):
+    monkeypatch.delenv("PREFERRED_URL_SCHEME", raising=False)
+    monkeypatch.delenv("SERVER_NAME", raising=False)
+    app = Flask(__name__)
+    app.config["SERVER_NAME"] = "hub.example.org"
+
+    with app.app_context():
+        assert landing_url(PUBLIC_ID) == f"http://hub.example.org/records/{PUBLIC_ID}/"
+
+
+def test_its_record_is_published_under_the_identifier_it_was_opened_with():
+    record = LocalPublicationProvider().publish(PUBLIC_ID)
+
+    assert (record.published, record.pid, record.pid_scheme) == (
+        True,
+        PUBLIC_ID,
+        "local",
+    )
+    assert not record.pid.startswith("10.")
+
+
+def test_a_deposit_of_no_dataset_opens_no_record():
+    deposit = Deposit(
+        title="t", description="", creators=(), keywords=(), license="CC-BY-4.0"
+    )
+
+    with pytest.raises(ProviderValidationError):
+        LocalPublicationProvider().create(deposit)

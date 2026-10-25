@@ -1,7 +1,7 @@
 """Publishing on the hub itself (F5-6): a dataset published through
-local_publication has an identifier of the hub's own, no DOI, and its
-landing at /records/<pid>/, the page, metadata and tombstone dataset serves
-at /doi/<doi>/."""
+local_publication has an identifier of the hub's own, its public id, no
+DOI, and its landing at dataset's /records/<public_id>/, the page, metadata
+and tombstone dataset serves at /doi/<doi>/."""
 
 import json
 import re
@@ -10,10 +10,8 @@ import pytest
 from splent_framework.db import db
 
 from splent_io.splent_feature_dataset.models import DataSet, DatasetStatus
+from splent_io.splent_feature_dataset.public_ids import PUBLIC_ID
 from splent_io.splent_feature_dataset.services import DataSetService
-from splent_io.splent_feature_local_publication.services import ALPHABET
-
-ULID = re.compile(rf"[{ALPHABET}]{{26}}")
 
 
 @pytest.fixture
@@ -34,7 +32,9 @@ def test_it_is_published_under_an_identifier_of_the_hubs_own(test_client, publis
 
     with test_client.application.app_context():
         dataset = _dataset(test_client, dataset_id)
-        assert ULID.fullmatch(pid)
+        assert PUBLIC_ID.fullmatch(pid)
+        # Its public id, which it has had since it was made (CO-5).
+        assert pid == dataset.public_id
         assert dataset.status == DatasetStatus.PUBLISHED.value
         assert (dataset.pid, dataset.pid_scheme, dataset.provider) == (
             pid,
@@ -56,13 +56,27 @@ def test_its_landing_is_on_the_hub(test_client, published):
 
     assert response.status_code == 200
     body = response.data.decode()
-    assert "Local models" in body
+    assert "Rainfall readings" in body
+    assert "readings.csv" in body
     assert "This dataset is local" not in body
     with test_client.application.test_request_context("/"):
         assert _dataset(test_client, dataset_id).get_uvlhub_doi() == (
             f"http://localhost/records/{pid}/"
         )
     assert test_client.get(f"/records/{pid}").status_code == 200
+
+
+def test_dataset_serves_the_landing_alone(test_client):
+    """The landing is dataset's canonical one: this feature declares no
+    route of its own at /records/, so the two never collide (CO-5)."""
+    endpoints = {
+        rule.endpoint
+        for rule in test_client.application.url_map.iter_rules()
+        if rule.rule.startswith("/records/")
+    }
+
+    assert "dataset.record" in endpoints
+    assert not [e for e in endpoints if e.startswith("local_publication.")]
 
 
 def test_its_metadata_names_the_landing_and_no_doi(test_client, published):
@@ -151,9 +165,9 @@ def test_api_v1_publishes_it_with_no_doi_and_its_identifier(
     body = response.get_json()
     assert body["doi"] is None
     assert body["pid_scheme"] == "local"
-    assert ULID.fullmatch(body["pid"])
+    assert PUBLIC_ID.fullmatch(body["pid"])
     assert body["landing_url"].endswith(f"/records/{body['pid']}/")
-    assert re.search(r"/hubfiles/raw/\d+/model\.uvl$", body["files"][0]["raw_url"])
+    assert re.search(r"/hubfiles/raw/\d+/readings\.csv$", body["files"][0]["raw_url"])
 
 
 def test_a_new_version_gets_an_identifier_of_its_own(test_client, published, make_user):
@@ -166,12 +180,15 @@ def test_a_new_version_gets_an_identifier_of_its_own(test_client, published, mak
         origin = _dataset(test_client, dataset_id)
         version = DataSetService().create_new_version(
             origin,
-            FileStorage(stream=io.BytesIO(b"features\n    Two\n"), filename="v2.uvl"),
+            FileStorage(
+                stream=io.BytesIO(b"station,date,mm\nSVQ,2026-10-03,1.4\n"),
+                filename="readings-v2.csv",
+            ),
             origin.user,
         )
         assert version.is_published()
         assert version.pid_scheme == "local"
-        assert version.pid != pid
+        assert version.pid == version.public_id != pid
         assert version.dataset_version == 2
         assert [v.pid for v in origin.all_versions()] == [pid, version.pid]
 
