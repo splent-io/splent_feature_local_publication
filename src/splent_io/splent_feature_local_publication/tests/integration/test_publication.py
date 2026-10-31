@@ -217,7 +217,6 @@ def test_my_datasets_lists_it_with_the_published_ones(test_client, published, lo
 
     body = test_client.get("/datasets/list").data.decode()
 
-    published_table = body[body.index('id="synchronizedDatasetsTable"') :].split(
-        "</table>"
-    )[0]
-    assert f"/records/{pid}/" in published_table
+    row = body[body.index(f'id="dataset-{dataset_id}"') :].split("</tr>")[0]
+    assert f"/records/{pid}/" in row
+    assert ">Published<" in row
