@@ -98,7 +98,8 @@ def test_its_metadata_names_the_landing_and_no_doi(test_client, published):
         json_ld["identifier"][0].items()
     )
     assert "doi.org" not in json.dumps(json_ld)
-    assert datacite["doi"] is None
+    # DataCite takes no null: a record without a DOI leaves the key out.
+    assert datacite.get("doi") is None
     assert datacite["url"] == landing
 
 

@@ -26,10 +26,11 @@ def test_it_is_a_provider_of_identifiers_of_the_hubs_own():
 
 
 def test_the_landing_is_datasets_canonical_one_outside_a_request(monkeypatch):
-    monkeypatch.delenv("PREFERRED_URL_SCHEME", raising=False)
-    monkeypatch.delenv("SERVER_NAME", raising=False)
+    # The deployment names its address in the environment, never in the
+    # app's config (splent_framework.urls).
+    monkeypatch.setenv("SERVER_NAME", "hub.example.org")
+    monkeypatch.setenv("PREFERRED_URL_SCHEME", "http")
     app = Flask(__name__)
-    app.config["SERVER_NAME"] = "hub.example.org"
 
     with app.app_context():
         assert landing_url(PUBLIC_ID) == f"http://hub.example.org/records/{PUBLIC_ID}/"
