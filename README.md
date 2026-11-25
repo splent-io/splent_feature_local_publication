@@ -64,10 +64,10 @@ splent feature:test splent_feature_local_publication
 splent feature:contract splent_feature_local_publication
 ```
 
-uvlhub does not declare it, so its tests run in a neutral app, with the
-newest releases of dataset and hubfile; filehub_splent declares it, so
-`SPLENT_APP=filehub_splent splent feature:test splent_feature_local_publication`
-runs them in the file hub. Its tests publish a CSV, a file of hubfile's
+In a product that does not declare it, its tests run in a neutral app,
+with the newest releases of dataset and hubfile; in one that declares it,
+`SPLENT_APP=<product> splent feature:test splent_feature_local_publication`
+runs them in that product. Its tests publish a CSV, a file of hubfile's
 generic type.
 
 ## Release
