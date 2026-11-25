@@ -60,7 +60,7 @@ def test_its_landing_is_on_the_hub(test_client, published):
     assert "readings.csv" in body
     assert "This dataset is local" not in body
     with test_client.application.test_request_context("/"):
-        assert _dataset(test_client, dataset_id).get_uvlhub_doi() == (
+        assert _dataset(test_client, dataset_id).landing_url() == (
             f"http://localhost/records/{pid}/"
         )
     assert test_client.get(f"/records/{pid}").status_code == 200
