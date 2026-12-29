@@ -40,6 +40,9 @@ exclude = ["*.tests", "*.tests.*"]
 [tool.splent]
 cli_version = "1.42.0"
 
+[tool.splent.test]
+features = ["apikeys"]
+
 [tool.splent.contract]
 description = "Publishing on the hub itself, under an identifier of its own (no DOI), the dataset's public id, with its landing at dataset's /records/<public_id>: the publication provider of a hub without Zenodo"
 archetype = "service"
