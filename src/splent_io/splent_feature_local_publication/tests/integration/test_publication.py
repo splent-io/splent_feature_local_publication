@@ -80,6 +80,8 @@ def test_dataset_serves_the_landing_alone(test_client):
 
 
 def test_its_metadata_names_the_landing_and_no_doi(test_client, published):
+    if "citation" not in test_client.application.blueprints:
+        pytest.skip("the app has no citation, which writes the metadata")
     _, pid = published
     landing = f"http://localhost/records/{pid}/"
 
@@ -150,7 +152,9 @@ def test_its_metadata_changes_need_no_sync(test_client, published):
 def test_api_v1_publishes_it_with_no_doi_and_its_identifier(
     test_client, make_user, make_draft
 ):
-    from splent_io.splent_feature_apikeys.services import ApiTokenService
+    ApiTokenService = pytest.importorskip(
+        "splent_io.splent_feature_apikeys.services"
+    ).ApiTokenService
 
     with test_client.application.app_context():
         user = make_user()
