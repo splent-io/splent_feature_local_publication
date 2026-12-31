@@ -28,6 +28,9 @@ from splent_io.splent_feature_dataset.publication import (
     Record,
 )
 from splent_io.splent_feature_dataset.urls import site_root
+from splent_io.splent_feature_local_publication.repositories import (
+    DatasetRepository,
+)
 
 #: The scheme of what this provider mints, in DataSet.pid_scheme.
 SCHEME = "local"
@@ -52,12 +55,10 @@ class LocalPublicationProvider(DepositionProvider):
     def create(self, deposit: Deposit) -> str:
         """The record of the dataset ``deposit`` describes, named by its
         public id: its identifier once it is published."""
-        from splent_framework.db import db
-
-        from splent_io.splent_feature_dataset.models import DataSet
-
         dataset = (
-            db.session.get(DataSet, deposit.dataset_id) if deposit.dataset_id else None
+            DatasetRepository().get_by_id(deposit.dataset_id)
+            if deposit.dataset_id
+            else None
         )
         if dataset is None:
             raise ProviderValidationError("There is no dataset to publish.")
@@ -74,12 +75,7 @@ class LocalPublicationProvider(DepositionProvider):
 
     def fetch_record(self, record_id: str) -> Record:
         """Published once a dataset holds it as its identifier."""
-        from splent_io.splent_feature_dataset.models import DataSet
-
-        published = (
-            DataSet.query.filter_by(pid=record_id, pid_scheme=SCHEME).first()
-            is not None
-        )
+        published = DatasetRepository().with_identifier(record_id, SCHEME) is not None
         return Record(
             record_id=record_id,
             published=published,
